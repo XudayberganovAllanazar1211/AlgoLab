@@ -1,0 +1,5 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools-items %}
+  {% if upload_tests_url %}<li><a href="{{ upload_tests_url }}">Testlarni ZIP orqali yuklash</a></li>{% endif %}
+  {{ block.super }}
+{% endblock %}

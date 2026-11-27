@@ -1,0 +1,118 @@
+# AlgoLab single-host deployment.
+# Usage (from the repository root):  docker compose up --build -d
+name: algolab
+
+x-backend-env: &backend-env
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+  DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-0}
+  DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-0}
+  DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+  POSTGRES_DB: ${POSTGRES_DB:-algolab}
+  POSTGRES_USER: ${POSTGRES_USER:-algolab}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  POSTGRES_HOST: db
+  REDIS_URL: redis://redis:6379/0
+  JUDGE_API_TOKEN: ${JUDGE_API_TOKEN:?set JUDGE_API_TOKEN in .env}
+  DJANGO_MEDIA_ROOT: /app/media
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-algolab}
+      POSTGRES_USER: ${POSTGRES_USER:-algolab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    environment: *backend-env
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/')"]
+      interval: 10s
+      retries: 12
+    networks: [internal]
+
+  # Builds the execution image for untrusted code. It never runs as a service;
+  # the judge starts one disposable, network-less container from it per job.
+  sandbox-image:
+    build:
+      context: ../judge
+      dockerfile: sandbox/Dockerfile
+    image: algolab-sandbox:latest
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+
+  # The ONLY service with access to the Docker daemon. It exposes no ports and
+  # only talks to the backend's internal API and Redis.
+  judge:
+    build: ../judge
+    restart: unless-stopped
+    environment:
+      JUDGE_API_URL: http://backend:8000/api/internal/judge
+      JUDGE_API_TOKEN: ${JUDGE_API_TOKEN:?set JUDGE_API_TOKEN in .env}
+      REDIS_URL: redis://redis:6379/0
+      JUDGE_SANDBOX: docker
+      JUDGE_SANDBOX_IMAGE: algolab-sandbox:latest
+      JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-2}
+      JUDGE_DOCKER_RUNTIME: ${JUDGE_DOCKER_RUNTIME:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      backend: { condition: service_healthy }
+      sandbox-image: { condition: service_completed_successfully }
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - static:/srv/static:ro
+      - media:/srv/media:ro
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  pgdata:
+  redisdata:
+  static:
+  media:

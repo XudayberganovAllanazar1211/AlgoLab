@@ -1,0 +1,1 @@
+"""AlgoLab independent judge worker."""

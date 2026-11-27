@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --line: #e4e7ec;
+  --line-strong: #d0d5dd;
+  --fg: #101828;
+  --muted: #5d6879;
+  --subtle: #8a94a6;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eaf1fe;
+  --accent-fg: #1e4fd6;
+  --ok: #16803c;
+  --ok-soft: #e7f6ec;
+  --bad: #c62828;
+  --bad-soft: #fdecec;
+  --warn: #b45309;
+  --warn-soft: #fef3e2;
+  --code-bg: #f4f6f9;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --line: #232835;
+  --line-strong: #313848;
+  --fg: #e6e9ef;
+  --muted: #9aa3b5;
+  --subtle: #6c768a;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: #15213a;
+  --accent-fg: #8fb6ff;
+  --ok: #4ade80;
+  --ok-soft: #10261a;
+  --bad: #f87171;
+  --bad-soft: #2b1416;
+  --warn: #fbbf24;
+  --warn-soft: #2a2010;
+  --code-bg: #0f1219;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-code: var(--code-bg);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Rank colours (Codeforces-like ladder) */
+.rank-unrated { color: var(--fg); }
+.rank-newbie { color: #808080; }
+.rank-pupil { color: #16a34a; }
+.rank-specialist { color: #0891b2; }
+.rank-expert { color: #2563eb; }
+.rank-candidate { color: #9333ea; }
+.rank-master { color: #ea8a0c; }
+.rank-grandmaster { color: #dc2626; }
+.dark .rank-newbie { color: #a3a3a3; }
+.dark .rank-pupil { color: #4ade80; }
+.dark .rank-specialist { color: #22d3ee; }
+.dark .rank-expert { color: #60a5fa; }
+.dark .rank-candidate { color: #c084fc; }
+.dark .rank-master { color: #fbbf24; }
+.dark .rank-grandmaster { color: #f87171; }
+
+/* Problem statements */
+.statement { line-height: 1.7; }
+.statement p { margin: 0 0 0.75rem; }
+.statement ul { margin: 0 0 0.75rem; padding-left: 1.25rem; list-style: disc; }
+.statement li { margin: 0.2rem 0; }
+.statement code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+}
+.statement .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; white-space: nowrap; }
+.statement .math sup, .statement .math sub { font-size: 0.72em; }
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-fade-in { animation: fade-in 0.22s ease-out both; }
+
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--line) 50%, var(--surface-2) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 6px;
+}
+
+.grid-bg {
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,6 @@
+# Keep LF line endings everywhere: shell scripts and Dockerfiles must work in
+# Linux containers even when the repository is checked out on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
